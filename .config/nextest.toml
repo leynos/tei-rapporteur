@@ -6,24 +6,27 @@ experimental = ["setup-scripts"]
 
 # The `ui` trybuild test compiles its fixtures' dependency tree in
 # `<target>/tests/trybuild`, a tree that no plain build fills. On a cold target
-# directory its timed body pays for all of that. This script runs the same test
-# once, before any test starts and outside the timed body, so the timed run
-# reuses the result. It uses the features `make test` runs nextest with
-# (`--all-features`), and the `RUSTFLAGS` the gate exports reach it too. A
-# failing run fails the script, and nextest then reports that failure rather
-# than running the suite.
+# directory its timed body would pay for all of that. `make prepare-nested-builds`
+# runs the same test once, with no wall-clock cap, and `make test` runs it
+# first: on a saturated host the wait for a compile slot can outlast any fixed
+# allowance, and a kill timer on that wait cancels the run with no test
+# executed. This script only covers a direct or coverage `cargo nextest run`: it
+# delegates to that target, with no `terminate-after`, unless `make test` has
+# already done the work (it sets `NESTED_BUILDS_PREPARED`).
+# `NESTED_WARMUP_INHERIT=1` makes the warm-up build under exactly the caller's
+# `RUSTFLAGS`, so the timed run reuses its artefacts. A failing warm-up fails
+# the script, and nextest then reports that failure rather than running the
+# suite.
 #
 # The rule is selected by the `ui` binary alone, so the script runs only in a
 # run that selects that test. The test needs the `test-support` feature, so a run
 # on default features (the coverage action's) never selects it and never runs the
 # script, and a run that filters the UI test out (`--lib`) does not either.
 #
-# Setup time counts towards the run-wide `global-timeout`, which is why the
-# allowance is the test's own 300 seconds and not more: the work moves out of
-# the timed body and is not added to the run.
+# A delegated warm-up still runs inside the run-wide `global-timeout`: that is
+# the remaining limit, and `make test` is not exposed to it.
 [scripts.setup.warm-ui]
-command = "cargo test --offline --locked -p tei-py --all-features --test ui -- --test-threads=1"
-slow-timeout = { period = "300s", terminate-after = 1, grace-period = "10s" }
+command = ["sh", "-c", "[ -n \"$NESTED_BUILDS_PREPARED\" ] || exec make prepare-ui NESTED_WARMUP_INHERIT=1"]
 
 [[profile.default.scripts]]
 filter = "binary(=ui)"
