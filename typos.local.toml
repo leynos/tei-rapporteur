@@ -23,6 +23,10 @@ ignore = [
   # The vendored uv_gate.py lists uv's short flags (-U, -P, -n) as the string
   # "UPn"; the file is byte-for-byte canonical, so exempt that one line.
   '(?m)^FORBIDDEN_SHORT = "UPn"$',
+  # The standard terminal-colour environment variables NO_COLOR and FORCE_COLOR,
+  # named in the vendored uv_gate.py docstring, are external APIs.
+  '\bNO_COLOR\b',
+  '\bFORCE_COLOR\b',
   # Inline code spans are masked; the shared dictionary does not mask them yet.
   '`[^`\n]+`',
   # The external Linux linker name, in its flag, variable and input forms.
