@@ -1,4 +1,4 @@
-.PHONY: help all clean fetch test test-doc build release lint fmt check-fmt typecheck \
+.PHONY: help all clean fetch test prepare-nested-builds prepare-ui test-doc build release lint fmt check-fmt typecheck \
 	markdownlint nixie validate-xml json-schema test-workflow-contracts \
 	spelling interrogate
 
@@ -98,8 +98,26 @@ clean: ## Remove build artefacts
 fetch: ## Download the locked dependencies once, so nested cargo runs offline
 	$(CARGO) fetch --locked
 
-test: fetch test-doc ## Run tests with warnings treated as errors
-	$(GATE_RUSTFLAGS) $(CARGO) nextest run --workspace --all-targets --all-features $(BUILD_JOBS)
+# Pay for the nested build the `ui` trybuild test starts inside its own timed
+# body, with no wall-clock cap: on a saturated host the wait for a compile slot
+# can outlast any fixed allowance, and the CI job ceiling bounds the run
+# instead. `make test` adds the gate's flags to any inherited `RUSTFLAGS`; the
+# nextest setup script that delegates here for a direct or coverage run passes
+# `NESTED_WARMUP_INHERIT=1` on the command line, so the warm-up builds under
+# exactly the caller's environment (an unset `RUSTFLAGS` stays unset and
+# `.cargo/config.toml` applies). Only a command-line setting counts, and only
+# when every goal is a `prepare-*` target, so neither an exported variable nor
+# `make test NESTED_WARMUP_INHERIT=1` can switch `make test` off the gate's
+# flags. A failing warm-up fails with its own error.
+WARMUP_ENV = $(if $(and $(filter command line,$(origin NESTED_WARMUP_INHERIT)),$(NESTED_WARMUP_INHERIT),$(if $(filter-out prepare-%,$(MAKECMDGOALS)),,1)),,$(GATE_RUSTFLAGS))
+
+prepare-ui: fetch ## Warm the trybuild fixtures the tei-py ui test compiles
+	$(WARMUP_ENV) $(CARGO) test --offline --locked -p tei-py --all-features --test ui $(BUILD_JOBS) -- --test-threads=1
+
+prepare-nested-builds: prepare-ui ## Warm every nested build the tests start
+
+test: fetch prepare-nested-builds test-doc ## Run tests with warnings treated as errors
+	NESTED_BUILDS_PREPARED=1 $(GATE_RUSTFLAGS) $(CARGO) nextest run --workspace --all-targets --all-features $(BUILD_JOBS)
 
 test-doc: ## Run documentation tests (nextest does not execute them)
 	# --all-features: `tei_py::test_support` compiles only under `cfg(test)`

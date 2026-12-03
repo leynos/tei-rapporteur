@@ -165,6 +165,19 @@ same target directory as the outer build. `.config/nextest.toml` allows the UI
 harness five minutes so this wrapper-specific cold-build path does not fail
 before the shared target directory workaround is applied.
 
+The trybuild fixture tree is not paid for inside the timed test or any kill
+timer. `make prepare-nested-builds` (target `prepare-ui`) runs the `ui` test
+once, serially, with no wall-clock cap: on a saturated host the wait for a
+compile slot can outlast any fixed allowance, which cancels a whole run with no
+test executed when the build runs as a nextest setup script with
+`terminate-after`. `make test` depends on the target and sets
+`NESTED_BUILDS_PREPARED`. A direct or coverage `cargo nextest run` that selects
+the `ui` binary runs the `warm-ui` setup script, which delegates to the same
+target with `NESTED_WARMUP_INHERIT=1` (so the warm-up builds under exactly the
+caller's `RUSTFLAGS`) and carries no `terminate-after`. Such a run still pays
+for the delegated warm-up inside the run-wide `global-timeout`; that is the
+remaining limit, and `make test` is not exposed to it.
+
 The first fixture, `tei-py/tests/ui/non_pycallargs_rejected.rs`, verifies that
 `run_with_kwargs` rejects a plain `String` because `String` does not implement
 `RunWithKwargsArgs<'py>`.
