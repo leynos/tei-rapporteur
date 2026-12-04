@@ -134,14 +134,11 @@ jobs:
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Enforce en-GB-oxendict spelling
         run: make spelling
-      - name: Set up Rust for Merman
-        uses: dtolnay/rust-toolchain@7e38f4b43b4db5c8dd498af069a4f6196df1d067 # master
-        with:
-          toolchain: '1.95.0'
       - name: Install Mermaid validation tools
-        run: |
-          uv tool install nixie-cli==1.1.0
-          cargo +1.95.0 install merman-cli --version '=0.7.0' --locked
+        uses: leynos/shared-actions/.github/actions/install-nixie@46fdc6895e463f3b4eb6f015cdb983ba4b4e705f
+        with:
+          nixie-version: '1.1.0'
+          merman-version: '0.7.0'
       - name: Validate Mermaid diagrams
         run: make nixie
 
