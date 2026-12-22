@@ -7,3 +7,4 @@ language:
       - path: tei-serde/Cargo.toml
       - path: tei-test-helpers/Cargo.toml
       - path: tei-xml/Cargo.toml
+enrolled: true
