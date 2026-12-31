@@ -740,6 +740,20 @@ To debug, set `CARGO_PROFILE_DEV_DEBUG=true`; to rebuild incrementally, set
 `[unstable] embed-metadata = false`, the native Cargo key for nightlies from
 2026-07-31.
 
+## Consumer check
+
+`[package.metadata.df12.consumer]` in `Cargo.toml` declares how the crate is
+checked as a new dependant would use it: built from its packaged archive, at
+`rust-version`, with freshly resolved dependencies. `consumer/canary.rs` is the
+program the check builds and runs. It must use the public API and need no
+network, credential or fixture.
+
+The check is the `fresh-consumer` action in `leynos/shared-actions`; its README
+describes every key. CI runs it in `.github/workflows/fresh-consumer.yml`, on
+every pull request that changes more than documentation, and weekly, because a
+dependency's release can break a consumer with no change here. A failed weekly
+run raises an issue. The check is not required for merging.
+
 ## YAML lint
 
 `make lint` runs `make yamllint` and `make actionlint` as prerequisites.

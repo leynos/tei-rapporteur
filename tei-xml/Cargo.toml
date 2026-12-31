@@ -9,6 +9,12 @@ authors.workspace = true
 [lints]
 workspace = true
 
+# What a fresh consumer of the published crate is checked with: see
+# "Consumer check" in docs/developers-guide.md.
+[package.metadata.df12.consumer]
+canary = "consumer/canary.rs"
+no-default-features = true
+
 [features]
 default = []
 streaming = []
@@ -22,7 +28,7 @@ name = "bench_memory"
 required-features = ["streaming"]
 
 [dependencies]
-tei-core = { path = "../tei-core" }
+tei-core = { path = "../tei-core", version = "0.1.0" }
 quick-xml = { workspace = true }
 tracing = { workspace = true }
 
