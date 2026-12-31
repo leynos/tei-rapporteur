@@ -24,7 +24,7 @@ tei-core = { path = "../tei-core", version = "0.1.0", features = ["json-schema"]
 
 [dev-dependencies]
 anyhow = { workspace = true }
-jsonschema = "0.37.4"
+jsonschema = "0.46.2"
 proptest = { workspace = true }
 rstest = { workspace = true }
 rstest-bdd = { workspace = true }
