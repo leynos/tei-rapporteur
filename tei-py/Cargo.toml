@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "tei-py"
 edition.workspace = true
 rust-version.workspace = true

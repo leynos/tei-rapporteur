@@ -9,6 +9,16 @@ authors.workspace = true
 [lints]
 workspace = true
 
+# What a fresh consumer of the published crate is checked with: see
+# "Consumer check" in docs/developers-guide.md.
+[package.metadata.df12.consumer]
+canary = "consumer/canary.rs"
+no-default-features = true
+
+[[package.metadata.df12.consumer.feature-sets]]
+name = "json-schema"
+features = ["json-schema"]
+
 [features]
 default = []
 json-schema = ["dep:schemars"]
